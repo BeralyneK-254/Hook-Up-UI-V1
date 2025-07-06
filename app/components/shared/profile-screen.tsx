@@ -1,19 +1,15 @@
 "use client"
 
-import type React from "react"
-
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
-import { Mail, Phone, MapPin, Edit, Save, Upload, Shield, Bell } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Mail, Phone, MapPin, Camera, Edit, Save, X, Shield, Star, Heart, Calendar, Bell } from "lucide-react"
 
-// Safely get initials even if the name is missing or empty
+// Utility to safely get initials from a possibly-undefined string
 const getInitials = (name?: string) =>
   (name ?? "")
     .trim()
@@ -23,21 +19,19 @@ const getInitials = (name?: string) =>
     .join("")
     .toUpperCase()
 
-interface UserProfile {
-  id: string
-  email: string
-  fullName: string
-  phone: string
-  role: "client" | "provider" | "bnb_owner"
-  isVerified: boolean
-  profileImage?: string
-  location?: string
-  bio?: string
-  interests?: string[]
-}
-
 interface ProfileScreenProps {
-  user: UserProfile
+  user: {
+    id: string
+    email: string
+    fullName: string
+    phone: string
+    role: "client" | "provider" | "bnb_owner"
+    isVerified: boolean
+    profileImage?: string
+    location?: string
+    bio?: string
+    interests?: string[]
+  }
 }
 
 export default function ProfileScreen({ user }: ProfileScreenProps) {
@@ -48,320 +42,247 @@ export default function ProfileScreen({ user }: ProfileScreenProps) {
     phone: user.phone,
     location: user.location || "",
     bio: user.bio || "",
-    interests: user.interests?.join(", ") || "",
-  })
-  const [notifications, setNotifications] = useState({
-    bookingUpdates: true,
-    messages: true,
-    promotions: false,
-    emailNotifications: true,
   })
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+  const handleSave = () => {
+    // Handle save logic here
+    setIsEditing(false)
   }
 
-  const handleSave = async () => {
-    try {
-      // Update profile via API
-      console.log("Updating profile:", formData)
-      setIsEditing(false)
-      alert("Profile updated successfully!")
-    } catch (error) {
-      alert("Failed to update profile. Please try again.")
-    }
-  }
-
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      // In a real app, you would upload this to a server
-      const imageUrl = URL.createObjectURL(file)
-      console.log("Uploading image:", imageUrl)
-    }
-  }
-
-  const getRoleDisplayName = (role: string) => {
-    switch (role) {
-      case "client":
-        return "Client"
-      case "provider":
-        return "Service Provider"
-      case "bnb_owner":
-        return "BnB Owner"
-      default:
-        return role
-    }
+  const handleCancel = () => {
+    setFormData({
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      location: user.location || "",
+      bio: user.bio || "",
+    })
+    setIsEditing(false)
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       {/* Profile Header */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
-            Profile Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6">
-            <div className="relative mx-auto sm:mx-0">
-              <Avatar className="w-20 h-20 sm:w-24 sm:h-24">
+        <CardContent className="p-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+            {/* Avatar Section */}
+            <div className="relative flex-shrink-0">
+              <Avatar className="w-24 h-24 sm:w-32 sm:h-32">
                 <AvatarImage src={user.profileImage || "/placeholder.svg"} />
-                <AvatarFallback className="text-base sm:text-lg">{getInitials(user.fullName)}</AvatarFallback>
+                <AvatarFallback className="text-2xl">{getInitials(user.fullName)}</AvatarFallback>
               </Avatar>
-              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="avatar-upload" />
-              <Button
-                variant="outline"
-                size="sm"
-                className="absolute bottom-0 right-0 w-7 h-7 sm:w-8 sm:h-8 p-0 rounded-full bg-white"
-                onClick={() => document.getElementById("avatar-upload")?.click()}
-              >
-                <Upload className="w-3 h-3" />
+              <Button size="sm" className="absolute -bottom-2 -right-2 rounded-full w-8 h-8 p-0">
+                <Camera className="w-4 h-4" />
               </Button>
             </div>
 
-            <div className="flex-1 text-center sm:text-left">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-                <h2 className="text-xl sm:text-2xl font-bold">{user.fullName ?? "Unnamed"}</h2>
-                <div className="flex justify-center sm:justify-start gap-2">
-                  <Badge variant="outline" className="text-green-600 border-green-200 text-xs">
+            {/* User Info Section */}
+            <div className="flex-1 text-center sm:text-left min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-2">
+                <h1 className="text-2xl font-bold text-gray-900 truncate">{user.fullName}</h1>
+                <div className="flex items-center justify-center sm:justify-start gap-2">
+                  <Badge variant={user.isVerified ? "default" : "secondary"} className="text-xs">
                     {user.isVerified ? "Verified" : "Unverified"}
                   </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {getRoleDisplayName(user.role)}
+                  <Badge variant="outline" className="text-xs capitalize">
+                    {user.role.replace("_", " ")}
                   </Badge>
                 </div>
               </div>
 
               <div className="space-y-2 text-sm text-gray-600">
                 <div className="flex items-center justify-center sm:justify-start gap-2">
-                  <Mail className="w-4 h-4" />
+                  <Mail className="w-4 h-4 flex-shrink-0" />
                   <span className="truncate">{user.email}</span>
                 </div>
                 <div className="flex items-center justify-center sm:justify-start gap-2">
-                  <Phone className="w-4 h-4" />
+                  <Phone className="w-4 h-4 flex-shrink-0" />
                   <span>{user.phone}</span>
                 </div>
                 {user.location && (
                   <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <MapPin className="w-4 h-4" />
+                    <MapPin className="w-4 h-4 flex-shrink-0" />
                     <span>{user.location}</span>
                   </div>
                 )}
               </div>
-            </div>
 
-            <Button
-              onClick={() => setIsEditing(!isEditing)}
-              variant={isEditing ? "outline" : "default"}
-              className={`w-full sm:w-auto ${isEditing ? "" : "bg-purple-600 hover:bg-purple-700"}`}
-              size="sm"
-            >
-              {isEditing ? (
-                <>
-                  <Save className="w-4 h-4 mr-2" />
-                  Cancel
-                </>
-              ) : (
-                <>
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Profile
-                </>
-              )}
-            </Button>
+              <div className="flex justify-center sm:justify-start mt-4">
+                <Button
+                  onClick={() => setIsEditing(!isEditing)}
+                  variant={isEditing ? "outline" : "default"}
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  {isEditing ? (
+                    <>
+                      <X className="w-4 h-4" />
+                      Cancel
+                    </>
+                  ) : (
+                    <>
+                      <Edit className="w-4 h-4" />
+                      Edit Profile
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Profile Details */}
+      {/* Personal Details */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base sm:text-lg">Personal Details</CardTitle>
+        <CardHeader>
+          <CardTitle>Personal Details</CardTitle>
         </CardHeader>
-        <CardContent className="pt-0 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="fullName" className="text-sm">
-                Full Name
-              </Label>
-              <Input
-                id="fullName"
-                value={formData.fullName}
-                onChange={(e) => handleInputChange("fullName", e.target.value)}
-                disabled={!isEditing}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="email" className="text-sm">
-                Email
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-                disabled={!isEditing}
-                className="mt-1"
-              />
-            </div>
-          </div>
+        <CardContent className="space-y-4">
+          {isEditing ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Full Name</label>
+                  <Input
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Email</label>
+                  <Input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  />
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="phone" className="text-sm">
-                Phone
-              </Label>
-              <Input
-                id="phone"
-                value={formData.phone}
-                onChange={(e) => handleInputChange("phone", e.target.value)}
-                disabled={!isEditing}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="location" className="text-sm">
-                Location
-              </Label>
-              <Input
-                id="location"
-                value={formData.location}
-                onChange={(e) => handleInputChange("location", e.target.value)}
-                disabled={!isEditing}
-                placeholder="City, Country"
-                className="mt-1"
-              />
-            </div>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Phone</label>
+                  <Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Location</label>
+                  <Input
+                    value={formData.location}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    placeholder="e.g., Nairobi, Kenya"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <Label htmlFor="bio" className="text-sm">
-              Bio
-            </Label>
-            <Textarea
-              id="bio"
-              value={formData.bio}
-              onChange={(e) => handleInputChange("bio", e.target.value)}
-              disabled={!isEditing}
-              placeholder="Tell us about yourself..."
-              rows={3}
-              className="mt-1"
-            />
-          </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Bio</label>
+                <Textarea
+                  value={formData.bio}
+                  onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                  placeholder="Tell us about yourself..."
+                  rows={3}
+                />
+              </div>
 
-          <div>
-            <Label htmlFor="interests" className="text-sm">
-              Interests (comma-separated)
-            </Label>
-            <Input
-              id="interests"
-              value={formData.interests}
-              onChange={(e) => handleInputChange("interests", e.target.value)}
-              disabled={!isEditing}
-              placeholder="Music, Travel, Food..."
-              className="mt-1"
-            />
-          </div>
-
-          {isEditing && (
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button onClick={handleSave} className="bg-purple-600 hover:bg-purple-700">
-                <Save className="w-4 h-4 mr-2" />
-                Save Changes
-              </Button>
-              <Button variant="outline" onClick={() => setIsEditing(false)}>
-                Cancel
-              </Button>
+              <div className="flex gap-2 pt-4">
+                <Button onClick={handleSave} className="flex items-center gap-2">
+                  <Save className="w-4 h-4" />
+                  Save Changes
+                </Button>
+                <Button onClick={handleCancel} variant="outline">
+                  Cancel
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Full Name</label>
+                <p className="text-gray-900">{user.fullName}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Email</label>
+                <p className="text-gray-900 break-all">{user.email}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Phone</label>
+                <p className="text-gray-900">{user.phone}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Location</label>
+                <p className="text-gray-900">{user.location || "Not specified"}</p>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-gray-500 mb-1">Bio</label>
+                <p className="text-gray-900">{user.bio || "No bio added yet."}</p>
+              </div>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Notification Settings */}
+      {/* Account Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-2">
+              <Heart className="w-6 h-6 text-purple-600" />
+            </div>
+            <p className="text-2xl font-bold text-gray-900">12</p>
+            <p className="text-sm text-gray-600">Total Bookings</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-2">
+              <Star className="w-6 h-6 text-yellow-600" />
+            </div>
+            <p className="text-2xl font-bold text-gray-900">4.8</p>
+            <p className="text-sm text-gray-600">Average Rating</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 text-center">
+            <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
+              <Calendar className="w-6 h-6 text-green-600" />
+            </div>
+            <p className="text-2xl font-bold text-gray-900">6</p>
+            <p className="text-sm text-gray-600">Months Active</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Account Settings */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
-            Notification Settings
-          </CardTitle>
+        <CardHeader>
+          <CardTitle>Account Settings</CardTitle>
         </CardHeader>
-        <CardContent className="pt-0 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex-1 pr-4">
-              <p className="font-medium text-sm sm:text-base">Booking Updates</p>
-              <p className="text-xs sm:text-sm text-gray-600">Get notified about booking confirmations and updates</p>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center gap-3">
+              <Shield className="w-5 h-5 text-blue-600" />
+              <div>
+                <p className="font-medium">Two-Factor Authentication</p>
+                <p className="text-sm text-gray-600">Add an extra layer of security</p>
+              </div>
             </div>
-            <Switch
-              checked={notifications.bookingUpdates}
-              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, bookingUpdates: checked }))}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex-1 pr-4">
-              <p className="font-medium text-sm sm:text-base">Messages</p>
-              <p className="text-xs sm:text-sm text-gray-600">Receive notifications for new messages</p>
-            </div>
-            <Switch
-              checked={notifications.messages}
-              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, messages: checked }))}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex-1 pr-4">
-              <p className="font-medium text-sm sm:text-base">Promotions</p>
-              <p className="text-xs sm:text-sm text-gray-600">Get notified about special offers and promotions</p>
-            </div>
-            <Switch
-              checked={notifications.promotions}
-              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, promotions: checked }))}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex-1 pr-4">
-              <p className="font-medium text-sm sm:text-base">Email Notifications</p>
-              <p className="text-xs sm:text-sm text-gray-600">Receive important updates via email</p>
-            </div>
-            <Switch
-              checked={notifications.emailNotifications}
-              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, emailNotifications: checked }))}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Security */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
-            Security & Privacy
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex-1 pr-4">
-              <p className="font-medium text-sm sm:text-base">Account Verification</p>
-              <p className="text-xs sm:text-sm text-gray-600">
-                {user.isVerified ? "Your account is verified" : "Verify your account for better security"}
-              </p>
-            </div>
-            <Badge variant={user.isVerified ? "default" : "secondary"} className="text-xs">
-              {user.isVerified ? "Verified" : "Unverified"}
-            </Badge>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" size="sm" className="text-sm bg-transparent">
-              Change Password
+            <Button variant="outline" size="sm">
+              Enable
             </Button>
-            <Button variant="outline" size="sm" className="text-sm bg-transparent">
-              Two-Factor Authentication
+          </div>
+
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center gap-3">
+              <Bell className="w-5 h-5 text-green-600" />
+              <div>
+                <p className="font-medium">Push Notifications</p>
+                <p className="text-sm text-gray-600">Get notified about bookings and messages</p>
+              </div>
+            </div>
+            <Button variant="outline" size="sm">
+              Configure
             </Button>
           </div>
         </CardContent>

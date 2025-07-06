@@ -1,502 +1,271 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import {
   Wallet,
+  Plus,
+  Minus,
   ArrowUpRight,
   ArrowDownLeft,
   CreditCard,
   Smartphone,
-  Calendar,
-  RefreshCw,
-  AlertCircle,
+  TrendingUp,
+  Eye,
+  EyeOff,
 } from "lucide-react"
 
 interface WalletScreenProps {
   userRole: "client" | "provider" | "bnb_owner"
 }
 
-interface Transaction {
-  transaction_id: string
-  user_id: string
-  counterparty_id?: string
-  amount: number
-  transaction_type: string
-  status: string
-  created_at: string
-  service_id?: string
-  reference?: string
-}
-
-interface WithdrawalHistory {
-  withdrawal_id: string
-  amount: number
-  phone_number: string
-  created_at: string
-  status: string
-}
-
 export default function WalletScreen({ userRole }: WalletScreenProps) {
-  const [walletBalance, setWalletBalance] = useState(0)
+  const [showBalance, setShowBalance] = useState(true)
+  const [topUpAmount, setTopUpAmount] = useState("")
   const [withdrawAmount, setWithdrawAmount] = useState("")
-  const [mpesaNumber, setMpesaNumber] = useState("")
-  const [topupAmount, setTopupAmount] = useState("")
-  const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [withdrawalHistory, setWithdrawalHistory] = useState<WithdrawalHistory[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [isWithdrawing, setIsWithdrawing] = useState(false)
-  const [isToppingUp, setIsToppingUp] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
 
-  useEffect(() => {
-    fetchWalletData()
-  }, [])
+  const balance = 5200
+  const transactions = [
+    {
+      id: "1",
+      type: "debit",
+      description: "Booking Payment - Sarah Johnson",
+      amount: 2500,
+      date: "2024-01-20",
+      reference: "TXN001",
+      status: "completed",
+    },
+    {
+      id: "2",
+      type: "debit",
+      description: "Platform Fee",
+      amount: 200,
+      date: "2024-01-18",
+      reference: "TXN002",
+      status: "completed",
+    },
+    {
+      id: "3",
+      type: "credit",
+      description: "Wallet Top-up via M-Pesa",
+      amount: 5000,
+      date: "2024-01-15",
+      reference: "TXN003",
+      status: "completed",
+    },
+    {
+      id: "4",
+      type: "debit",
+      description: "Withdrawal to M-Pesa",
+      amount: 1500,
+      date: "2024-01-12",
+      reference: "TXN004",
+      status: "pending",
+    },
+  ]
 
-  const fetchWalletData = async () => {
-    setIsLoading(true)
-    setError("")
-    try {
-      const token = localStorage.getItem("hookup_token")
-      if (!token) {
-        setError("Authentication required")
-        return
-      }
-
-      // Get user profile to extract user ID
-      const profileResponse = await fetch("/api/auth/profile", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (!profileResponse.ok) {
-        throw new Error("Failed to get user profile")
-      }
-
-      const userData = await profileResponse.json()
-      const userId = userData.id
-
-      // Fetch wallet balance
-      const balanceResponse = await fetch(`/api/wallet/balance?user_id=${userId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (balanceResponse.ok) {
-        const balanceData = await balanceResponse.json()
-        setWalletBalance(balanceData.balance || 0)
-      }
-
-      // Fetch payment history
-      const historyResponse = await fetch(`/api/wallet/payment-history?user_id=${userId}&limit=20`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (historyResponse.ok) {
-        const historyData = await historyResponse.json()
-        setTransactions(historyData.transactions || [])
-      }
-
-      // Fetch withdrawal history
-      const withdrawalResponse = await fetch(`/api/wallet/withdrawal-history?user_id=${userId}&limit=20`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (withdrawalResponse.ok) {
-        const withdrawalData = await withdrawalResponse.json()
-        setWithdrawalHistory(withdrawalData.history || [])
-      }
-    } catch (error) {
-      console.error("Error fetching wallet data:", error)
-      setError("Failed to load wallet data. Please try again.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleWithdraw = async () => {
-    if (!withdrawAmount || !mpesaNumber) {
-      setError("Please fill in all fields")
-      return
-    }
-
-    const amount = Number.parseFloat(withdrawAmount)
-    if (amount <= 0) {
-      setError("Amount must be positive")
-      return
-    }
-
-    if (amount > walletBalance) {
-      setError("Insufficient balance")
-      return
-    }
-
-    setIsWithdrawing(true)
-    setError("")
-    setSuccess("")
-
-    try {
-      const token = localStorage.getItem("hookup_token")
-      const profileResponse = await fetch("/api/auth/profile", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const userData = await profileResponse.json()
-
-      const response = await fetch("/api/wallet/withdraw", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          userId: userData.id,
-          amount: amount,
-          phoneNumber: mpesaNumber,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (response.ok && data.success) {
-        setSuccess("Withdrawal request submitted successfully!")
-        setWithdrawAmount("")
-        setMpesaNumber("")
-        // Refresh wallet data
-        fetchWalletData()
-      } else {
-        setError(data.message || "Withdrawal failed. Please try again.")
-      }
-    } catch (error) {
-      setError("Network error. Please try again.")
-    } finally {
-      setIsWithdrawing(false)
-    }
-  }
-
-  const handleTopUp = async (amount: number) => {
-    setIsToppingUp(true)
-    setError("")
-    setSuccess("")
-
-    try {
-      const token = localStorage.getItem("hookup_token")
-      const profileResponse = await fetch("/api/auth/profile", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const userData = await profileResponse.json()
-
-      // Generate a unique transaction ID
-      const transactionId = `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-
-      const response = await fetch("/api/wallet/credit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          userId: userData.id,
-          amount: amount,
-          transactionId: transactionId,
-          source: "M-PESA",
-          reference: "Wallet top-up",
-          payerName: userData.fullName,
-        }),
-      })
-
-      const data = await response.json()
-
-      if (response.ok && data.success) {
-        setSuccess(`Wallet topped up with KES ${amount} successfully!`)
-        setTopupAmount("")
-        // Refresh wallet data
-        fetchWalletData()
-      } else {
-        setError(data.message || "Top-up failed. Please try again.")
-      }
-    } catch (error) {
-      setError("Network error. Please try again.")
-    } finally {
-      setIsToppingUp(false)
-    }
-  }
-
-  const getTransactionIcon = (type: string) => {
-    return type === "CREDIT" ? (
-      <ArrowDownLeft className="w-4 h-4 text-green-600" />
-    ) : (
-      <ArrowUpRight className="w-4 h-4 text-red-600" />
-    )
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "completed":
-      case "success":
-        return "bg-green-100 text-green-800"
-      case "pending":
-        return "bg-yellow-100 text-yellow-800"
-      case "failed":
-      case "error":
-        return "bg-red-100 text-red-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="text-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading wallet...</p>
-        </div>
-      </div>
-    )
-  }
+  const quickTopUpAmounts = [500, 1000, 2000, 5000]
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Error/Success Messages */}
-      {error && (
-        <Alert className="border-red-200 bg-red-50">
-          <AlertCircle className="h-4 w-4 text-red-600" />
-          <AlertDescription className="text-red-800">{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {success && (
-        <Alert className="border-green-200 bg-green-50">
-          <AlertCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800">{success}</AlertDescription>
-        </Alert>
-      )}
-
-      {/* Wallet Balance */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between text-base sm:text-lg">
+    <div className="space-y-6">
+      {/* Wallet Balance Card */}
+      <Card className="bg-gradient-to-r from-purple-600 to-purple-800 text-white">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
-              Wallet Balance
+              <Wallet className="w-6 h-6" />
+              <h2 className="text-lg font-semibold">Wallet Balance</h2>
             </div>
-            <Button variant="ghost" size="sm" onClick={fetchWalletData} disabled={isLoading} className="h-8 w-8 p-0">
-              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowBalance(!showBalance)}
+              className="text-white hover:bg-white/20 p-2"
+            >
+              {showBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="text-center">
-            <p className="text-2xl sm:text-3xl font-bold text-purple-600 mb-2">KES {walletBalance.toLocaleString()}</p>
-            <p className="text-sm text-gray-600">Available Balance</p>
           </div>
+          <div className="text-3xl font-bold mb-2">{showBalance ? `KES ${balance.toLocaleString()}` : "KES ****"}</div>
+          <p className="text-purple-200 text-sm">Available for spending</p>
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="transactions" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 h-9 sm:h-10">
-          <TabsTrigger value="transactions" className="text-xs sm:text-sm">
-            Transactions
-          </TabsTrigger>
-          <TabsTrigger value="withdraw" className="text-xs sm:text-sm">
-            Withdraw
-          </TabsTrigger>
-          <TabsTrigger value="topup" className="text-xs sm:text-sm">
-            Top Up
-          </TabsTrigger>
-        </TabsList>
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <Button className="w-full bg-green-600 hover:bg-green-700 flex items-center gap-2">
+              <Plus className="w-4 h-4" />
+              Top Up
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <Button variant="outline" className="w-full flex items-center gap-2 bg-transparent">
+              <Minus className="w-4 h-4" />
+              Withdraw
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
 
-        <TabsContent value="transactions" className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base sm:text-lg">Transaction History</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3 sm:space-y-4">
-                {transactions.length > 0 ? (
-                  transactions.map((transaction) => (
-                    <div
-                      key={transaction.transaction_id}
-                      className="flex items-center justify-between p-3 sm:p-4 border rounded-lg"
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
-                          {getTransactionIcon(transaction.transaction_type)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium text-sm sm:text-base truncate">
-                            {transaction.reference || transaction.transaction_type}
-                          </p>
-                          <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-600">
-                            <Calendar className="w-3 h-3" />
-                            <span className="truncate">{new Date(transaction.created_at).toLocaleDateString()}</span>
-                            <span>•</span>
-                            <span className="truncate">ID: {transaction.transaction_id.slice(-8)}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right flex-shrink-0 ml-2">
-                        <p
-                          className={`font-bold text-sm sm:text-base ${
-                            transaction.transaction_type === "CREDIT" ? "text-green-600" : "text-red-600"
-                          }`}
-                        >
-                          {transaction.transaction_type === "CREDIT" ? "+" : "-"}KES {transaction.amount.toFixed(2)}
-                        </p>
-                        <Badge className={`${getStatusColor(transaction.status)} text-xs`}>{transaction.status}</Badge>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8">
-                    <Wallet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600">No transactions yet</p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+      {/* Wallet Actions Tabs */}
+      <Card>
+        <CardContent className="p-4 sm:p-6">
+          <Tabs defaultValue="topup" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="topup" className="flex items-center gap-2">
+                <ArrowDownLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Top Up</span>
+                <span className="sm:hidden">Add</span>
+              </TabsTrigger>
+              <TabsTrigger value="withdraw" className="flex items-center gap-2">
+                <ArrowUpRight className="w-4 h-4" />
+                <span className="hidden sm:inline">Withdraw</span>
+                <span className="sm:hidden">Send</span>
+              </TabsTrigger>
+            </TabsList>
 
-        <TabsContent value="withdraw" className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                <Smartphone className="w-4 h-4 sm:w-5 sm:h-5" />
-                Withdraw to M-Pesa
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0 space-y-4">
+            <TabsContent value="topup" className="space-y-4">
               <div>
-                <Label htmlFor="amount" className="text-sm">
-                  Amount (KES)
-                </Label>
+                <label className="block text-sm font-medium mb-2">Amount (KES)</label>
                 <Input
-                  id="amount"
+                  type="number"
+                  placeholder="Enter amount"
+                  value={topUpAmount}
+                  onChange={(e) => setTopUpAmount(e.target.value)}
+                />
+              </div>
+
+              {/* Quick Amount Buttons - Mobile Responsive */}
+              <div>
+                <label className="block text-sm font-medium mb-2">Quick amounts</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {quickTopUpAmounts.map((amount) => (
+                    <Button
+                      key={amount}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTopUpAmount(amount.toString())}
+                      className="text-xs sm:text-sm"
+                    >
+                      KES {amount}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Payment Method</label>
+                <div className="space-y-2">
+                  <Button variant="outline" className="w-full justify-start gap-3 p-4 bg-transparent">
+                    <Smartphone className="w-5 h-5 text-green-600" />
+                    <div className="text-left">
+                      <div className="font-medium">M-Pesa</div>
+                      <div className="text-sm text-gray-500">Pay with your mobile money</div>
+                    </div>
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start gap-3 p-4 bg-transparent">
+                    <CreditCard className="w-5 h-5 text-blue-600" />
+                    <div className="text-left">
+                      <div className="font-medium">Card Payment</div>
+                      <div className="text-sm text-gray-500">Visa, Mastercard</div>
+                    </div>
+                  </Button>
+                </div>
+              </div>
+
+              <Button className="w-full bg-green-600 hover:bg-green-700">Top Up Wallet</Button>
+            </TabsContent>
+
+            <TabsContent value="withdraw" className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Amount (KES)</label>
+                <Input
                   type="number"
                   placeholder="Enter amount"
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
-                  max={walletBalance}
-                  className="mt-1"
                 />
-                <p className="text-xs sm:text-sm text-gray-600 mt-1">Available: KES {walletBalance.toLocaleString()}</p>
+                <p className="text-sm text-gray-500 mt-1">Available: KES {balance.toLocaleString()}</p>
               </div>
 
               <div>
-                <Label htmlFor="mpesa" className="text-sm">
-                  M-Pesa Number
-                </Label>
-                <Input
-                  id="mpesa"
-                  placeholder="254XXXXXXXXX"
-                  value={mpesaNumber}
-                  onChange={(e) => setMpesaNumber(e.target.value)}
-                  className="mt-1"
-                />
+                <label className="block text-sm font-medium mb-2">Withdraw to</label>
+                <Button variant="outline" className="w-full justify-start gap-3 p-4 bg-transparent">
+                  <Smartphone className="w-5 h-5 text-green-600" />
+                  <div className="text-left">
+                    <div className="font-medium">M-Pesa</div>
+                    <div className="text-sm text-gray-500">254792194938</div>
+                  </div>
+                </Button>
               </div>
 
-              <div className="bg-yellow-50 p-3 rounded-lg">
-                <p className="text-xs sm:text-sm text-yellow-800">
-                  <strong>Note:</strong> Withdrawals are processed within 5-10 minutes. A small processing fee may
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                <p className="text-sm text-yellow-800">
+                  <strong>Note:</strong> Withdrawals may take 1-3 business days to process. A small processing fee may
                   apply.
                 </p>
               </div>
 
-              <Button
-                onClick={handleWithdraw}
-                className="w-full bg-purple-600 hover:bg-purple-700"
-                disabled={!withdrawAmount || !mpesaNumber || isWithdrawing}
-              >
-                {isWithdrawing ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                    Processing...
-                  </>
-                ) : (
-                  `Withdraw KES ${withdrawAmount || "0"}`
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
+              <Button className="w-full">Withdraw Funds</Button>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
 
-        <TabsContent value="topup" className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
-                Top Up Wallet
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0 space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {[1000, 2000, 5000, 10000].map((amount) => (
-                  <Button
-                    key={amount}
-                    variant="outline"
-                    className="h-12 sm:h-16 flex flex-col bg-transparent text-xs sm:text-sm"
-                    onClick={() => handleTopUp(amount)}
-                    disabled={isToppingUp}
-                  >
-                    <span className="text-sm sm:text-lg font-bold">KES {amount}</span>
-                  </Button>
-                ))}
+      {/* Transaction History */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5" />
+            Transaction History
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="divide-y">
+            {transactions.map((transaction) => (
+              <div key={transaction.id} className="p-4 sm:p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        transaction.type === "credit" ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"
+                      }`}
+                    >
+                      {transaction.type === "credit" ? (
+                        <ArrowDownLeft className="w-5 h-5" />
+                      ) : (
+                        <ArrowUpRight className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-gray-900 truncate">{transaction.description}</p>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-1">
+                        <p className="text-sm text-gray-500">{transaction.date}</p>
+                        <p className="text-xs text-gray-400">Ref: {transaction.reference}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className={`font-bold ${transaction.type === "credit" ? "text-green-600" : "text-red-600"}`}>
+                      {transaction.type === "credit" ? "+" : "-"}KES {transaction.amount}
+                    </p>
+                    <Badge variant={transaction.status === "completed" ? "default" : "secondary"} className="mt-1">
+                      {transaction.status}
+                    </Badge>
+                  </div>
+                </div>
               </div>
-
-              <div>
-                <Label htmlFor="customAmount" className="text-sm">
-                  Custom Amount
-                </Label>
-                <Input
-                  id="customAmount"
-                  type="number"
-                  placeholder="Enter custom amount"
-                  value={topupAmount}
-                  onChange={(e) => setTopupAmount(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Button
-                  className="w-full bg-green-600 hover:bg-green-700"
-                  onClick={() => topupAmount && handleTopUp(Number.parseFloat(topupAmount))}
-                  disabled={!topupAmount || isToppingUp}
-                >
-                  {isToppingUp ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
-                      <Smartphone className="w-4 h-4 mr-2" />
-                      Pay with M-Pesa
-                    </>
-                  )}
-                </Button>
-                <Button variant="outline" className="w-full bg-transparent" disabled>
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  Pay with Card (Coming Soon)
-                </Button>
-              </div>
-
-              <div className="bg-blue-50 p-3 rounded-lg">
-                <p className="text-xs sm:text-sm text-blue-800">
-                  <strong>Secure Payment:</strong> All transactions are encrypted and secure. Your payment information
-                  is never stored.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
