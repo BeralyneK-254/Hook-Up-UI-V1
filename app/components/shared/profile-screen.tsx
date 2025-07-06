@@ -13,6 +13,16 @@ import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Mail, Phone, MapPin, Edit, Save, Upload, Shield, Bell } from "lucide-react"
 
+// Safely get initials even if the name is missing or empty
+const getInitials = (name?: string) =>
+  (name ?? "")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+
 interface UserProfile {
   id: string
   email: string
@@ -99,12 +109,7 @@ export default function ProfileScreen({ user }: ProfileScreenProps) {
             <div className="relative">
               <Avatar className="w-24 h-24">
                 <AvatarImage src={user.profileImage || "/placeholder.svg"} />
-                <AvatarFallback className="text-lg">
-                  {user.fullName
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </AvatarFallback>
+                <AvatarFallback className="text-lg">{getInitials(user.fullName)}</AvatarFallback>
               </Avatar>
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="avatar-upload" />
               <Button
@@ -119,7 +124,7 @@ export default function ProfileScreen({ user }: ProfileScreenProps) {
 
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">
-                <h2 className="text-2xl font-bold">{user.fullName}</h2>
+                <h2 className="text-2xl font-bold">{user.fullName ?? "Unnamed"}</h2>
                 <Badge variant="outline" className="text-green-600 border-green-200">
                   {user.isVerified ? "Verified" : "Unverified"}
                 </Badge>
