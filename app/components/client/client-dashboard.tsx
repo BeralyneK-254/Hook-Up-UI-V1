@@ -15,6 +15,16 @@ import ChatScreen from "../shared/chat-screen"
 import WalletScreen from "../shared/wallet-screen"
 import ProfileScreen from "../shared/profile-screen"
 
+// Utility to safely get initials from a possibly-undefined string
+const getInitials = (name?: string) =>
+  (name ?? "")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+
 interface ClientDashboardProps {
   user: {
     id: string
@@ -143,12 +153,7 @@ export default function ClientDashboard({ user, onLogout }: ClientDashboardProps
                     <div key={booking.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <Avatar>
-                          <AvatarFallback>
-                            {booking.providerName
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
-                          </AvatarFallback>
+                          <AvatarFallback>{getInitials(booking.providerName)}</AvatarFallback>
                         </Avatar>
                         <div>
                           <p className="font-medium">{booking.providerName}</p>
@@ -210,12 +215,7 @@ export default function ClientDashboard({ user, onLogout }: ClientDashboardProps
               </Badge>
               <Avatar>
                 <AvatarImage src={user.profileImage || "/placeholder.svg"} />
-                <AvatarFallback>
-                  {user.fullName
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </AvatarFallback>
+                <AvatarFallback>{getInitials(user.fullName)}</AvatarFallback>
               </Avatar>
               <Button variant="ghost" size="sm" onClick={onLogout}>
                 <LogOut className="w-4 h-4" />
